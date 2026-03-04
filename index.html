@@ -420,13 +420,14 @@
                     label: (context) => {
                         let label = context.dataset.label || '';
                         if (label) label += ': ';
-                        if (context.parsed.y !== null) {
+                        const value = context.raw.y;
+                        if (value !== null && value !== undefined) {
                             if (context.dataset.wealthType === 'gdp') {
-                                label += '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(context.parsed.y / 1000) + 'B';
+                                label += '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value / 1000) + 'B';
                             } else if (context.dataset.wealthType === 'housing') {
-                                label += '¥' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(context.parsed.y);
+                                label += '¥' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
                             } else {
-                                label += new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(context.parsed.y);
+                                label += new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
                             }
                         }
                         return label;
