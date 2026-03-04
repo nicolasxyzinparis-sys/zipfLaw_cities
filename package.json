@@ -1,9 +1,10 @@
 {
   "name": "zipf-law-cities",
   "private": true,
+  "type": "module",
   "version": "1.0.0",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 3000 --host",
     "build": "vite build",
     "preview": "vite preview"
   },
