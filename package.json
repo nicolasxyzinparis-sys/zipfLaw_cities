@@ -4,9 +4,7 @@
   "type": "module",
   "version": "1.0.0",
   "scripts": {
-    "dev": "vite --port 3000 --host",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "vite"
   },
   "devDependencies": {
     "vite": "^6.0.0"
