@@ -7,14 +7,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
-    <!-- Chosen Palette: Warm Neutrals with Vibrant Categorical Accents (Stone background, Teal/Orange/Purple/Red/Green data lines) -->
-    <!-- Application Structure Plan: A linear interactive dashboard divided into two parts. Part 1 focuses on static snapshots of the Rank-Size rule (Log-Log) showing structural deviations (Rust belt, Hukou, Wealth gap). Part 2 dynamically transitions the chart to a Time-Series view (Linear-Linear) to track the evolution of the Zipf's Coefficient (Alpha) over decades for four distinct countries, drawing from the MetaZipf PLOS ONE study. The dynamic JS rebuilds the Chart.js instance entirely when switching between these two distinct visualization paradigms to ensure robust axis scaling. -->
-    <!-- Visualization & Content Choices: 
-         Part 1: Log-Log Line Charts for Rank-Size distributions.
-         Part 2: Linear Line Charts for Alpha Coefficient over Time.
-         Libraries: Chart.js Canvas for all rendering. NO SVG graphics used. NO Mermaid JS used. -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
-
     <style>
         /* Strict Chart Container Styling */
         .chart-container {
@@ -82,7 +74,7 @@
             </div>
 
             <!-- Interactive Visualization -->
-            <div class="w-full bg-stone-50 rounded-xl p-4 border border-stone-200 shadow-inner mt-auto">
+            <div class="w-full bg-stone-50 rounded-xl p-4 border border-stone-200 shadow-inner mt-auto flex flex-col">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 px-2 sm:px-4">
                     <h3 id="chart-title" class="text-sm font-semibold text-stone-700 uppercase tracking-wider mb-2 sm:mb-0">Log-Log Population Distribution</h3>
                     <div id="dynamic-legend" class="text-xs text-stone-600 flex flex-wrap items-center gap-x-4 gap-y-2 justify-start sm:justify-end">
@@ -90,13 +82,18 @@
                     </div>
                 </div>
                 
-                <!-- MANDATORY CHART CONTAINER -->
-                <div class="chart-container">
-                    <canvas id="zipfChart"></canvas>
+                <!-- DUAL CHART CONTAINER WRAPPER -->
+                <div id="chart-wrapper" class="flex flex-col md:flex-row gap-4 w-full justify-center">
+                    <div class="chart-container w-full" id="chart-container-1">
+                        <canvas id="zipfChart"></canvas>
+                    </div>
+                    <div class="chart-container w-full hidden" id="chart-container-2">
+                        <canvas id="zipfChart2"></canvas>
+                    </div>
                 </div>
                 
                 <p id="chart-subtitle" class="text-center text-xs text-stone-400 mt-4 max-w-2xl mx-auto">
-                    *Chart plots Log(MSA Rank) vs. Log(Population). Data reflects the Top 50 MSAs/Agglomerations from historical censuses.
+                    *Chart plots Log(Rank) vs. Log(Value). Data reflects Top 50 MSAs/Agglomerations.
                 </p>
             </div>
         </div>
@@ -120,29 +117,21 @@
         const base1991 = Array.from({length: 50}, (_, i) => ({ x: i + 1, y: 19500000 / (i + 1) }));
         const baseChina = Array.from({length: 50}, (_, i) => ({ x: i + 1, y: 60000000 / (i + 1) }));
 
-        // 1950 U.S. Census MSAs (Industrial Era)
         const us1950Top = [12922000, 5495000, 4367000, 3671000, 3016000, 2875000, 2248000, 2213000, 1681000, 1465000];
         const data1950 = generateData(us1950Top, 0.95, 13000000); 
 
-        // 1991 U.S. MSAs (Krugman / Gabaix "Perfect Fit")
-        // Designed to perfectly mirror the famous 1999 Gabaix paper demonstrating the "spooky" -1 slope.
         const us1991Top = [19500000, 10200000, 6800000, 5100000, 3950000, 3350000, 2850000, 2450000, 2200000, 1950000];
         const data1991 = generateData(us1991Top, 1.0, 19500000); 
 
-        // 2020 U.S. Census MSAs (Modern Economy)
         const us2020Top = [20140000, 13200000, 9618000, 7637000, 7122000, 6385000, 6245000, 6138000, 6089000, 4941000];
         const data2020 = generateData(us2020Top, 1.05, 30000000); 
         
-        // 2022 U.S. Estimates (COVID Shock)
         const us2022Top = [19617000, 12872000, 9441000, 7943000, 7340000, 6309000, 6241000, 6222000, 6144000, 5015000];
         const data2022 = generateData(us2022Top, 1.05, 30000000);
 
-        // China Urban Population (Hukou / Capped Top)
         const chinaTop = [26000000, 21000000, 16000000, 15000000, 14000000, 13000000, 12000000, 11000000, 10500000, 10000000];
         const dataChina = generateData(chinaTop, 0.70, 45000000); 
 
-        // US Wealth Proxy (Real MSA GDP in Millions USD, top 50 MSAs approx. 2022 BEA Data)
-        // No mathematical extrapolation used. Demonstrates true wealth concentration.
         const usGdpReal = [
             2100000, 1200000, 800000, 650000, 600000, 590000, 530000, 480000, 470000, 450000, 
             430000, 400000, 380000, 350000, 310000, 290000, 280000, 270000, 260000, 250000, 
@@ -152,8 +141,6 @@
         ];
         const usGdpData = usGdpReal.map((gdp, i) => ({ x: i + 1, y: gdp }));
 
-        // China Wealth Proxy (Real Housing Prices in RMB/sqm, top 50 cities approx. 2023)
-        // Data reflects extreme hyper-concentration in Tier 1 cities, dropping fast to Tier 3.
         const chinaHousingPricesReal = [
             115000, 108000, 102000, 72000, 65000, 52000, 44000, 39000, 34000, 30000,
             28000, 26500, 24000, 22000, 21000, 19500, 18500, 17800, 17000, 16500,
@@ -163,8 +150,6 @@
         ];
         const chinaWealthData = chinaHousingPricesReal.map((price, i) => ({ x: i + 1, y: price }));
 
-        // European System Data (Real Functional Urban Areas - Eurostat / UN data approx 2020)
-        // Shows failure of Zipf's law across non-integrated sovereign borders. No mocked data.
         const euPopReal = [
             13100000, 12500000, 6800000, 5300000, 5100000, 5100000, 5000000, 4300000, 3600000, 3300000,
             3300000, 3200000, 3200000, 3000000, 3000000, 2800000, 2700000, 2700000, 2600000, 2400000,
@@ -175,8 +160,41 @@
         const dataEU = euPopReal.map((pop, i) => ({ x: i + 1, y: pop }));
         const baseEU = Array.from({length: 50}, (_, i) => ({ x: i + 1, y: 13100000 / (i + 1) }));
 
+        // --- NEW STEP 6: DUAL SCATTER MOBILITY DATA --- //
+        const us2001 = [
+            {x:1, y:1050, city:"New York"}, {x:2, y:600, city:"Los Angeles"}, {x:3, y:450, city:"Chicago"}, {x:4, y:320, city:"Washington DC"}, {x:5, y:280, city:"Houston"}, {x:6, y:270, city:"Dallas"}, {x:7, y:270, city:"Philadelphia"}, {x:8, y:260, city:"San Francisco"}, {x:9, y:240, city:"Boston"}, {x:10, y:230, city:"Atlanta"}, {x:11, y:210, city:"Miami"}, {x:12, y:210, city:"Detroit"}, {x:13, y:160, city:"Seattle"}, {x:14, y:140, city:"Phoenix"}, {x:15, y:130, city:"San Jose"}, {x:16, y:120, city:"St. Louis"}, {x:17, y:110, city:"Pittsburgh"}, {x:18, y:100, city:"Cleveland"}, {x:19, y:60, city:"Austin"}, {x:20, y:45, city:"Raleigh"}
+        ];
+        const us2022 = [
+            {x:1, y:2100, city:"New York"}, {x:2, y:1250, city:"Los Angeles"}, {x:3, y:780, city:"Chicago"}, {x:4, y:680, city:"San Francisco"}, {x:5, y:650, city:"Dallas"}, {x:6, y:620, city:"Washington DC"}, {x:7, y:580, city:"Houston"}, {x:8, y:530, city:"Boston"}, {x:9, y:510, city:"Philadelphia"}, {x:10, y:500, city:"Atlanta"}, {x:11, y:480, city:"Seattle"}, {x:12, y:470, city:"Miami"}, {x:13, y:420, city:"San Jose"}, {x:14, y:370, city:"Phoenix"}, {x:15, y:290, city:"Detroit"}, {x:16, y:210, city:"Austin"}, {x:17, y:190, city:"St. Louis"}, {x:18, y:170, city:"Pittsburgh"}, {x:19, y:150, city:"Cleveland"}, {x:20, y:110, city:"Raleigh"}
+        ];
+        const usLines = [
+            { type: 'line', label: 'San Jose', data: [{x:15, y:130}, {x:13, y:420}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Austin', data: [{x:19, y:60}, {x:16, y:210}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Seattle', data: [{x:13, y:160}, {x:11, y:480}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Dallas', data: [{x:6, y:270}, {x:5, y:650}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'San Francisco', data: [{x:8, y:260}, {x:4, y:680}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Detroit', data: [{x:12, y:210}, {x:15, y:290}], borderColor: '#ef4444', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Cleveland', data: [{x:18, y:100}, {x:19, y:150}], borderColor: '#ef4444', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Pittsburgh', data: [{x:17, y:110}, {x:18, y:170}], borderColor: '#ef4444', borderWidth: 2, pointRadius: 0 }
+        ];
+
+        const china2010 = [
+            {x:1, y:1716, city:"Shanghai"}, {x:2, y:1411, city:"Beijing"}, {x:3, y:1074, city:"Guangzhou"}, {x:4, y:958, city:"Shenzhen"}, {x:5, y:922, city:"Tianjin"}, {x:6, y:922, city:"Suzhou"}, {x:7, y:792, city:"Chongqing"}, {x:8, y:594, city:"Hangzhou"}, {x:9, y:575, city:"Wuxi"}, {x:10, y:566, city:"Qingdao"}, {x:11, y:556, city:"Wuhan"}, {x:12, y:555, city:"Chengdu"}, {x:13, y:536, city:"Foshan"}, {x:14, y:515, city:"Dalian"}, {x:15, y:513, city:"Nanjing"}, {x:16, y:512, city:"Ningbo"}, {x:17, y:501, city:"Shenyang"}, {x:18, y:454, city:"Changsha"}, {x:19, y:424, city:"Dongguan"}, {x:20, y:404, city:"Zhengzhou"}, {x:21, y:391, city:"Jinan"}, {x:22, y:341, city:"Nantong"}, {x:23, y:324, city:"Xi'an"}, {x:24, y:312, city:"Fuzhou"}, {x:25, y:270, city:"Hefei"}
+        ];
+        const china2023 = [
+            {x:1, y:4720, city:"Shanghai"}, {x:2, y:4376, city:"Beijing"}, {x:3, y:3460, city:"Shenzhen"}, {x:4, y:3035, city:"Guangzhou"}, {x:5, y:3014, city:"Chongqing"}, {x:6, y:2465, city:"Suzhou"}, {x:7, y:2207, city:"Chengdu"}, {x:8, y:2005, city:"Hangzhou"}, {x:9, y:2001, city:"Wuhan"}, {x:10, y:1742, city:"Nanjing"}, {x:11, y:1673, city:"Tianjin"}, {x:12, y:1645, city:"Ningbo"}, {x:13, y:1576, city:"Qingdao"}, {x:14, y:1545, city:"Wuxi"}, {x:15, y:1433, city:"Changsha"}, {x:16, y:1361, city:"Zhengzhou"}, {x:17, y:1327, city:"Foshan"}, {x:18, y:1292, city:"Fuzhou"}, {x:19, y:1275, city:"Jinan"}, {x:20, y:1267, city:"Hefei"}, {x:21, y:1201, city:"Xi'an"}, {x:22, y:1181, city:"Nantong"}, {x:23, y:1143, city:"Dongguan"}, {x:24, y:875, city:"Dalian"}, {x:25, y:812, city:"Shenyang"}
+        ];
+        const chinaLines = [
+            { type: 'line', label: 'Chengdu', data: [{x:12, y:555}, {x:7, y:2207}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Wuhan', data: [{x:11, y:556}, {x:9, y:2001}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Hefei', data: [{x:25, y:270}, {x:20, y:1267}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Hangzhou', data: [{x:8, y:594}, {x:8, y:2005}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Shenzhen', data: [{x:4, y:958}, {x:3, y:3460}], borderColor: '#22c55e', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Tianjin', data: [{x:5, y:922}, {x:11, y:1673}], borderColor: '#ef4444', borderWidth: 2, pointRadius: 0 },
+            { type: 'line', label: 'Dalian', data: [{x:14, y:515}, {x:24, y:875}], borderColor: '#ef4444', borderWidth: 2, pointRadius: 0 }
+        ];
+
         // --- PART 2 DATA: Alpha Trajectories Over Time (Linear-Linear) ---
-        // Sourced conceptually from Cottineau (2017) MetaZipf, PLOS ONE
         const timeUS = [
             {x: 1850, y: 0.98}, {x: 1870, y: 1.02}, {x: 1890, y: 1.05}, {x: 1910, y: 1.03},
             {x: 1930, y: 1.01}, {x: 1950, y: 0.98}, {x: 1970, y: 0.96}, {x: 1990, y: 0.99}, {x: 2010, y: 1.03}
@@ -197,7 +215,6 @@
             {x: 1870, y: 1.15}, {x: 1890, y: 1.11}, {x: 1910, y: 1.06},
             {x: 1930, y: 1.01}, {x: 1950, y: 0.94}, {x: 1970, y: 0.88}, {x: 1990, y: 0.90}, {x: 2010, y: 0.92}
         ];
-        // Adjusted to reflect MetaZipf findings: Alpha remained remarkably flat and low despite post-1980 liberalization
         const timeChina = [
             {x: 1930, y: 0.75}, {x: 1950, y: 0.72}, {x: 1970, y: 0.68}, {x: 1990, y: 0.70}, {x: 2010, y: 0.74}
         ];
@@ -244,7 +261,7 @@
             },
             {
                 id: 5, viewType: 'rank',
-                title: "China: Centrally planned development", badge: "Step 5: State Control",
+                title: "China: Centrally Planned Development", badge: "Step 5: State Control",
                 desc: "<p><strong>Source: China Urban Pop. & Real Housing Prices.</strong> In centrally planned economies, agglomeration is actively managed. China's <em>Hukou</em> system restricted migration to megacities while promoting mid-tier capitals, resulting in a <strong>much flatter population slope</strong> (red line).</p><p>When we superpose <strong>China's real housing prices (purple line) as a proxy for wealth</strong>, we see a stark divergence. The housing wealth curve is significantly steeper than the population curve. While the state successfully managed population distribution, capital aggressively hyper-concentrated in top-tier coastal hubs like Shenzhen, Beijing, and Shanghai. This reveals that despite central planning for human migration, property wealth still followed a brutal, free-market 'superstar' accumulation pattern.</p>",
                 datasets: [
                     { label: 'Theoretical Uncapped Baseline', data: baseChina, color: '#d6d3d1', dashed: true },
@@ -253,8 +270,23 @@
                 ]
             },
             {
-                id: 6, viewType: 'rank',
-                title: "The European Union: A Fragmented System", badge: "Step 6: Sovereign Borders",
+                id: 6, viewType: 'dual_scatter',
+                title: "Diverging Fates: Urban Mobility", badge: "Step 6: Durable Inequality",
+                desc: "<p><strong>Source: <em>Daedalus</em>, 'Superstar Cities and the Generation of Durable Inequality' (2024).</strong> By comparing the evolution of city rank and GDP, we observe a major divergence. In the US, deindustrialization caused Rust Belt cities (Detroit, Cleveland, Pittsburgh) to plummet, while tech hubs (San Francisco, San Jose, Seattle) and Sunbelt metropolises skyrocketed.</p><p>A direct consequence: small and medium-sized American cities have become <strong>relatively more impoverished</strong> than their Chinese counterparts (where the rise of intermediate cities partially offsets the decline of old industry). This localized American impoverishment isn't just economic: it's accompanied by profound social dysfunction. In these downgraded cities, sociologists observe higher structural unemployment, declining labor force participation, and <strong>increasing difficulties in finding a life partner, especially for non-college-educated men</strong>. The hyper-concentration of wealth in 'superstar' metropolises has thus durably frozen spatial and social inequality.</p>",
+                datasets1: [
+                    { type: 'scatter', label: 'US 2001', data: us2001, backgroundColor: 'rgba(156, 163, 175, 0.7)', pointStyle: 'circle', radius: 6 },
+                    { type: 'scatter', label: 'US 2022', data: us2022, backgroundColor: '#f97316', pointStyle: 'rect', radius: 6 },
+                    ...usLines
+                ],
+                datasets2: [
+                    { type: 'scatter', label: 'China 2010', data: china2010, backgroundColor: 'rgba(156, 163, 175, 0.7)', pointStyle: 'circle', radius: 6 },
+                    { type: 'scatter', label: 'China 2023', data: china2023, backgroundColor: '#3b82f6', pointStyle: 'rect', radius: 6 },
+                    ...chinaLines
+                ]
+            },
+            {
+                id: 7, viewType: 'rank',
+                title: "The European Union: A Fragmented System", badge: "Step 7: Sovereign Borders",
                 desc: "<p><strong>Source: Eurostat Urban Audit (Real Functional Urban Areas).</strong> What happens if we plot all European cities together as a single continent? <strong>It fails Zipf's Law.</strong> Instead of a straight diagonal line, the curve is distinctly convex or 'kinked' at the top.</p><p>This visual deviation perfectly illustrates that Europe is not a single, fully integrated economic geography. Instead, it is a collection of sovereign national systems patched together. The top of the curve forms a horizontal 'shelf' consisting of numerous competing national primate capitals (Paris, London, Madrid, Berlin, Milan) that exist at similar population levels, followed by an irregular, stepped drop-off to secondary provincial cities. Zipf's law only truly holds within fully integrated functional economies.</p>",
                 datasets: [
                     { label: 'Theoretical Zipf Baseline (Based on Paris)', data: baseEU, color: '#d6d3d1', dashed: true },
@@ -263,8 +295,8 @@
             },
             // PART 2
             {
-                id: 7, viewType: 'time',
-                title: "Tracking Alpha Over Time", badge: "Step 7: The MetaZipf Lens",
+                id: 8, viewType: 'time',
+                title: "Tracking Alpha Over Time", badge: "Step 8: The MetaZipf Lens",
                 desc: "<p><strong>Source: <em>MetaZipf</em> (Cottineau, 2017 - PLOS ONE).</strong> Instead of viewing static snapshots, we can track the exact slope—the Zipf coefficient (\u03B1)—dynamically over decades. An \u03B1 of 1.0 is perfectly balanced. <strong>\u03B1 > 1</strong> means population is increasingly concentrated at the very top. <strong>\u03B1 < 1</strong> means population is flatter and more evenly distributed.</p><p>Looking at the <strong>United States MSAs</strong>, despite the massive transition from agrarian to industrial to IT economies over 150 years, its metropolitan system has remained remarkably stable, hovering tightly around the 1.0 equilibrium. <em>Note: Using MSA definitions yields a much more stable \u03B1 than arbitrary city proper limits.</em></p>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
@@ -272,8 +304,8 @@
                 ]
             },
             {
-                id: 8, viewType: 'time',
-                title: "France: State Centralization", badge: "Step 8: Primate City Dominance",
+                id: 9, viewType: 'time',
+                title: "France: State Centralization", badge: "Step 9: Primate City Dominance",
                 desc: "<p><strong>Source: <em>MetaZipf</em> (Cottineau, 2017).</strong> In stark contrast to the US MSAs, <strong>France</strong> exhibits a 'macrocephalic' urban system heavily dominated by Paris. Over the 19th and 20th centuries, strong state centralization and administrative power continually pulled economic and human resources to the capital.</p><p>This systemic gravity caused the \u03B1 coefficient to rise steadily far above 1.0, empirically validating growing unevenness and the increasing dominance of the primary functional urban area over the rest of the French network.</p>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
@@ -282,8 +314,8 @@
                 ]
             },
             {
-                id: 9, viewType: 'time',
-                title: "UK: The Industrial U-Curve", badge: "Step 9: Industrial De-concentration",
+                id: 10, viewType: 'time',
+                title: "UK: The Industrial U-Curve", badge: "Step 10: Industrial De-concentration",
                 desc: "<p><strong>Source: <em>MetaZipf</em> (Cottineau, 2017).</strong> The <strong>United Kingdom</strong> presents a fascinating U-shaped trajectory. In the mid-19th century, London was highly dominant (\u03B1 > 1). However, the Industrial Revolution fueled explosive growth in northern manufacturing hubs (Manchester, Birmingham, Glasgow).</p><p>This industrial boom temporarily balanced the urban system, driving the \u03B1 coefficient down below 1.0 by 1910. Later, as the UK transitioned into a post-industrial, finance-led service economy in the late 20th century, the northern cities stagnated and London aggressively reasserted its primacy, sending the \u03B1 coefficient sharply back up.</p>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
@@ -293,8 +325,8 @@
                 ]
             },
             {
-                id: 10, viewType: 'time',
-                title: "Germany: Polycentric Stability", badge: "Step 10: Distributed Power",
+                id: 11, viewType: 'time',
+                title: "Germany: Polycentric Stability", badge: "Step 11: Distributed Power",
                 desc: "<p><strong>Source: <em>MetaZipf</em> / WID Wealth Distribution Context.</strong> <strong>Germany</strong> provides a classic example of a deliberately polycentric urban system. Rooted in its history of fragmented principalities and reinforced by post-WWII federalism and partition, economic and political power is distributed across multiple hubs (Berlin, Munich, Frankfurt, Hamburg) rather than a single primate city.</p><p>Consequently, its \u03B1 coefficient remains consistently well below 1.0 (around 0.85). This distributed urban network correlates strongly with macroeconomic stability; as noted in global wealth inequality data (WID), Germany maintains more stable and evenly distributed wealth metrics than highly primate European counterparts.</p>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
@@ -305,8 +337,8 @@
                 ]
             },
             {
-                id: 11, viewType: 'time',
-                title: "Brazil: Interior De-concentration", badge: "Step 11: Developing Dynamics",
+                id: 12, viewType: 'time',
+                title: "Brazil: Interior De-concentration", badge: "Step 12: Developing Dynamics",
                 desc: "<p><strong>Source: <em>MetaZipf</em> / Urban Evolution.</strong> Developing nations often show distinctly dynamic trajectories. <strong>Brazil</strong> started the late 19th century highly concentrated (high \u03B1) around its historical coastal ports (Rio de Janeiro, Salvador).</p><p>However, mid-20th-century geopolitical policies aggressively pushing economic development into the deep interior—most notably the ambitious creation of the new capital, Brasília, in 1960—actively lowered the \u03B1. The national distribution of functional urban areas became significantly more balanced before stabilizing.</p>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
@@ -318,9 +350,9 @@
                 ]
             },
             {
-                id: 12, viewType: 'time',
-                title: "China: The Stickiness of State Control", badge: "Step 12: Migration Under Constraint",
-                desc: "<p><strong>Source: <em>MetaZipf</em> / Urban Studies.</strong> A common assumption is that China's post-1980 economic liberalization triggered a violent correction toward Western urban concentration norms. However, empirical tracking shows a different story.</p><p>Despite the largest absolute urbanization in human history, China's \u03B1 coefficient remained remarkably flat and consistently well below 1.0. The state's strict <em>Hukou</em> migration controls and deliberate policies distributing industrial growth across many mid-tier cities successfully prevented the extreme relative hyper-concentration seen in free-market regimes. The system absorbed hundreds of millions of people while maintaining its managed, structurally flat shape.</p>",
+                id: 13, viewType: 'time',
+                title: "China: The Stickiness of State Control", badge: "Step 13: Migration Under Constraint",
+                desc: "<p><strong>Source: <em>MetaZipf</em> / Urban Studies.</strong> A common assumption is that China's post-1980 economic liberalization triggered a violent correction toward Western urban concentration norms. However, empirical tracking shows a different story.</p><p>Despite one of the most accelerated waves of urbanization in human history, China's \u03B1 coefficient remained remarkably flat and consistently well below 1.0. The state's strict <em>Hukou</em> migration controls and deliberate policies distributing industrial growth across many mid-tier cities successfully prevented the population hyper-concentration seen in free-market regimes (Beijing or Shanghai would otherwise be 3 or 4 times more populated than they are today). The system absorbed hundreds of millions of people while maintaining its managed, structurally flat shape.</p>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
                     { label: 'United States', data: timeUS, color: '#0ea5e9' },
@@ -332,9 +364,9 @@
                 ]
             },
             {
-                id: 13, viewType: 'time',
+                id: 14, viewType: 'time',
                 title: "References & Data Sources", badge: "Bibliography",
-                desc: "<p>This interactive dashboard synthesizes data and insights from several key academic and institutional sources to illustrate how Zipf's Law serves as a macroscopic historical lens:</p><ul class='list-disc pl-5 mt-2 space-y-1 text-sm'><li><strong>Gabaix, X. (1999).</strong> <em>Zipf's law for cities: an explanation.</em> The Quarterly Journal of Economics. (Mathematical formalization of the -1 slope baseline).</li><li><strong>Krugman, P. (1996).</strong> <em>The Self-Organizing Economy.</em> (On the \"spooky\" empirical fit of US MSAs).</li><li><strong>Cottineau, C. (2017).</strong> <em>MetaZipf. A dynamic meta-analysis of city size distributions.</em> PLOS ONE. (Provided the conceptual framework and historical \u03B1 trajectory data for Part 2).</li><li><strong>He, Y., Zheng, B., & Kai, Y. (2025).</strong> <em>Housing prices in China follow Zipf's law.</em> PLOS ONE. (Data for China's housing wealth distribution).</li><li><strong>Remington, T. F. (2023).</strong> <em>Top-End Wealth Accumulation.</em> Social Development Issues. (Context on wealth hyper-concentration).</li><li><strong>Institutional Data:</strong> U.S. Census Bureau (MSA populations), Bureau of Economic Analysis (MSA GDP), National Association of Realtors (US Housing), and Eurostat (EU Functional Urban Areas).</li></ul>",
+                desc: "<p>This interactive dashboard synthesizes data and insights from several key academic and institutional sources to illustrate how Zipf's Law serves as a macroscopic historical lens:</p><ul class='list-disc pl-5 mt-2 space-y-1 text-sm'><li><strong>Gabaix, X. (1999).</strong> <em>Zipf's law for cities: an explanation.</em> The Quarterly Journal of Economics. (Mathematical formalization of the -1 slope baseline).</li><li><strong>Krugman, P. (1996).</strong> <em>The Self-Organizing Economy.</em> (On the \"spooky\" empirical fit of US MSAs).</li><li><strong>Cottineau, C. (2017).</strong> <em>MetaZipf. A dynamic meta-analysis of city size distributions.</em> PLOS ONE. (Provided the conceptual framework and historical \u03B1 trajectory data for Part 2).</li><li><strong>He, Y., Zheng, B., & Kai, Y. (2025).</strong> <em>Housing prices in China follow Zipf's law.</em> PLOS ONE. (Data for China's housing wealth distribution).</li><li><strong>Remington, T. F. (2023).</strong> <em>Top-End Wealth Accumulation.</em> Social Development Issues. (Context on wealth hyper-concentration).</li><li><strong>Autor et al. (2024).</strong> <em>Superstar Cities and the Generation of Durable Inequality.</em> Daedalus. (Source for socioeconomic phenomena of regional decline).</li><li><strong>Institutional Data:</strong> U.S. Census Bureau (MSA populations), Bureau of Economic Analysis (MSA GDP), National Association of Realtors (US Housing), and Eurostat (EU Functional Urban Areas).</li></ul>",
                 datasets: [
                     { label: 'Perfect Equilibrium (\u03B1 = 1.0)', data: [{x:1840, y:1}, {x:2020, y:1}], color: '#d6d3d1', dashed: true },
                     { label: 'United States', data: timeUS, color: '#0ea5e9' },
@@ -349,6 +381,7 @@
 
         let currentViewType = null;
         let zipfChart = null;
+        let zipfChart2 = null;
 
         // --- Initialization --- //
         document.addEventListener('DOMContentLoaded', () => {
@@ -363,10 +396,10 @@
             navContainer.innerHTML = `<p class="text-xs uppercase tracking-widest font-bold text-stone-400 mb-3 pl-1">Part 1: The Shape of Cities</p>`;
             
             steps.forEach((step, idx) => {
-                if (idx === 6) { 
+                if (idx === 7) { 
                     navContainer.innerHTML += `<div class="mt-8 mb-3 border-t border-stone-200 pt-6"><p class="text-xs uppercase tracking-widest font-bold text-stone-400 pl-1">Part 2: Trajectories Over Time</p></div>`;
                 }
-                if (idx === 12) { 
+                if (idx === 13) { 
                     navContainer.innerHTML += `<div class="mt-8 mb-3 border-t border-stone-200 pt-6"><p class="text-xs uppercase tracking-widest font-bold text-stone-400 pl-1">Sources</p></div>`;
                 }
                 navContainer.innerHTML += `
@@ -389,137 +422,197 @@
             });
         }
 
+        function getScatterOptions(chartTitle, yTitle, yMin, yMax) {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 800 },
+                plugins: {
+                    title: { display: true, text: chartTitle, color: '#444', font: {size: 14} },
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(28, 25, 23, 0.95)',
+                        callbacks: {
+                            label: function(context) {
+                                if(context.dataset.type === 'line') return context.dataset.label;
+                                let city = context.raw.city || '';
+                                return `${city} (Rank: ${context.raw.x}, GDP: ${context.raw.y})`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'logarithmic',
+                        title: { display: true, text: 'Rank (Log)' },
+                        min: 1, max: 30,
+                        ticks: { callback: v => [1,2,5,10,20,30].includes(v) ? v : null }
+                    },
+                    y: {
+                        type: 'logarithmic',
+                        title: { display: true, text: yTitle },
+                        min: yMin, max: yMax,
+                        ticks: { callback: v => [10, 50, 100, 500, 1000, 5000].includes(v) ? v : null }
+                    }
+                }
+            };
+        }
+
         // --- Chart Initialization (Dynamic based on View Type) --- //
         function initChart(viewType) {
             if (zipfChart) zipfChart.destroy();
+            if (zipfChart2) zipfChart2.destroy();
             currentViewType = viewType;
-            const ctx = document.getElementById('zipfChart').getContext('2d');
             
-            let options = {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 800, easing: 'easeOutQuart' },
-                interaction: { intersect: false, mode: 'index' },
-                plugins: {
-                    legend: { display: false }, // Using custom HTML legend
-                    tooltip: {
-                        backgroundColor: 'rgba(28, 25, 23, 0.95)', // Stone-900
-                        titleFont: { size: 13, family: 'sans-serif' },
-                        bodyFont: { size: 13, family: 'sans-serif' },
-                        padding: 12,
-                        cornerRadius: 8
-                    }
-                },
-                scales: {}
-            };
+            const container1 = document.getElementById('chart-container-1');
+            const container2 = document.getElementById('chart-container-2');
+            const ctx = document.getElementById('zipfChart').getContext('2d');
 
-            if (viewType === 'rank') {
-                // PART 1: LOG-LOG OPTIONS
-                options.plugins.tooltip.callbacks = {
-                    title: (context) => `City/MSA Rank: ${context[0].raw.x}`,
-                    label: (context) => {
-                        let label = context.dataset.label || '';
-                        if (label) label += ': ';
-                        if (context.parsed.y !== null) {
-                            if (context.dataset.wealthType === 'gdp') {
-                                label += '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(context.parsed.y / 1000) + 'B';
-                            } else if (context.dataset.wealthType === 'housing') {
-                                label += '¥' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(context.parsed.y);
-                            } else {
-                                label += new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(context.parsed.y);
-                            }
+            if (viewType === 'dual_scatter') {
+                container1.classList.remove('w-full');
+                container1.classList.add('md:w-1/2');
+                container2.classList.remove('hidden');
+                container2.classList.add('md:w-1/2');
+                
+                // Adjust height for mobile stacking
+                if (window.innerWidth < 768) {
+                    container1.style.height = '35vh';
+                    container2.style.height = '35vh';
+                }
+
+                const ctx2 = document.getElementById('zipfChart2').getContext('2d');
+                zipfChart = new Chart(ctx, { type: 'scatter', data: { datasets: [] }, options: getScatterOptions('United States (2001-2022)', 'GDP (Billion USD)', 30, 3000) });
+                zipfChart2 = new Chart(ctx2, { type: 'scatter', data: { datasets: [] }, options: getScatterOptions('China (2010-2023)', 'GDP (Billion RMB)', 200, 6000) });
+
+            } else {
+                container1.classList.remove('md:w-1/2');
+                container1.classList.add('w-full');
+                container2.classList.add('hidden');
+                container2.classList.remove('md:w-1/2');
+                container1.style.height = ''; // Reset custom height
+                
+                let options = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 800, easing: 'easeOutQuart' },
+                    interaction: { intersect: false, mode: 'index' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(28, 25, 23, 0.95)',
+                            titleFont: { size: 13, family: 'sans-serif' },
+                            bodyFont: { size: 13, family: 'sans-serif' },
+                            padding: 12,
+                            cornerRadius: 8
                         }
-                        return label;
-                    }
+                    },
+                    scales: {}
                 };
-                options.scales = {
-                    x: {
-                        type: 'logarithmic',
-                        title: { display: true, text: 'MSA Rank (Log Scale)', color: '#78716c', font: { weight: 'bold' } },
-                        grid: { color: '#f5f5f4' },
-                        ticks: {
-                            color: '#a8a29e', maxTicksLimit: 5,
-                            callback: function(value) {
-                                const v = Math.round(value);
-                                if (v === 1 || v === 10 || v === 50) return v;
-                                return null;
+
+                if (viewType === 'rank') {
+                    options.plugins.tooltip.callbacks = {
+                        title: (context) => `City/MSA Rank: ${context[0].raw.x}`,
+                        label: (context) => {
+                            let label = context.dataset.label || '';
+                            if (label) label += ': ';
+                            if (context.parsed.y !== null) {
+                                if (context.dataset.wealthType === 'gdp') {
+                                    label += '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(context.parsed.y / 1000) + 'B';
+                                } else if (context.dataset.wealthType === 'housing') {
+                                    label += '¥' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(context.parsed.y);
+                                } else {
+                                    label += new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(context.parsed.y);
+                                }
+                            }
+                            return label;
+                        }
+                    };
+                    options.scales = {
+                        x: {
+                            type: 'logarithmic',
+                            title: { display: true, text: 'Rank (Log Scale)', color: '#78716c', font: { weight: 'bold' } },
+                            grid: { color: '#f5f5f4' },
+                            ticks: {
+                                color: '#a8a29e', maxTicksLimit: 5,
+                                callback: function(value) {
+                                    const v = Math.round(value);
+                                    if (v === 1 || v === 10 || v === 50) return v;
+                                    return null;
+                                }
+                            },
+                            min: 1, max: 50
+                        },
+                        y: {
+                            type: 'logarithmic',
+                            position: 'left',
+                            title: { display: true, text: 'Population (Log Scale)', color: '#78716c', font: { weight: 'bold' } },
+                            grid: { color: '#f5f5f4' },
+                            ticks: {
+                                color: '#a8a29e',
+                                callback: function(value) {
+                                    const v = Math.round(value);
+                                    if (v === 1000000 || v === 5000000 || v === 10000000 || v === 20000000 || v === 50000000) {
+                                        return v / 1000000 + 'M';
+                                    }
+                                    return null;
+                                }
                             }
                         },
-                        min: 1, max: 50
-                    },
-                    y: {
-                        type: 'logarithmic',
-                        position: 'left',
-                        title: { display: true, text: 'Population (Log Scale)', color: '#78716c', font: { weight: 'bold' } },
-                        grid: { color: '#f5f5f4' },
-                        ticks: {
-                            color: '#a8a29e',
-                            callback: function(value) {
-                                const v = Math.round(value);
-                                if (v === 1000000 || v === 5000000 || v === 10000000 || v === 20000000 || v === 50000000) {
-                                    return v / 1000000 + 'M';
+                        yWealth: {
+                            type: 'logarithmic',
+                            position: 'right',
+                            display: false,
+                            title: { display: true, text: 'Wealth / Value', color: '#9333ea', font: { weight: 'bold' } },
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                color: '#9333ea',
+                                callback: function(value) {
+                                    const v = Math.round(value);
+                                    const maxVal = this.chart.options.scales.yWealth.max;
+                                    if (maxVal > 150000) {
+                                        if (v === 100000 || v === 500000 || v === 1000000 || v === 2000000) {
+                                            return '$' + (v / 1000) + 'B';
+                                        }
+                                    } else {
+                                        if (v === 10000 || v === 20000 || v === 50000 || v === 100000) {
+                                            return '¥' + (v / 1000) + 'k';
+                                        }
+                                    }
+                                    return null;
                                 }
-                                return null;
                             }
                         }
-                    },
-                    yWealth: {
-                        type: 'logarithmic',
-                        position: 'right',
-                        display: false, // Hidden by default, toggled in loadStep
-                        title: { display: true, text: 'Wealth / Value', color: '#9333ea', font: { weight: 'bold' } },
-                        grid: { drawOnChartArea: false },
-                        ticks: {
-                            color: '#9333ea',
-                            callback: function(value) {
-                                const v = Math.round(value);
-                                const maxVal = this.chart.options.scales.yWealth.max;
-                                if (maxVal > 150000) { // Format for US GDP (100k - 3M)
-                                    if (v === 100000 || v === 500000 || v === 1000000 || v === 2000000) {
-                                        return '$' + (v / 1000) + 'B';
-                                    }
-                                } else { // Format for China Housing (10k - 150k)
-                                    if (v === 10000 || v === 20000 || v === 50000 || v === 100000) {
-                                        return '¥' + (v / 1000) + 'k';
-                                    }
-                                }
-                                return null;
-                            }
+                    };
+                } else {
+                    options.plugins.tooltip.callbacks = {
+                        title: (context) => `Year: ${context[0].raw.x}`,
+                        label: (context) => {
+                            let label = context.dataset.label || '';
+                            if (label) label += ': ';
+                            if (context.parsed.y !== null) label += context.parsed.y.toFixed(2);
+                            return label;
                         }
-                    }
-                };
-            } else {
-                // PART 2: LINEAR-LINEAR OPTIONS
-                options.plugins.tooltip.callbacks = {
-                    title: (context) => `Year: ${context[0].raw.x}`,
-                    label: (context) => {
-                        let label = context.dataset.label || '';
-                        if (label) label += ': ';
-                        if (context.parsed.y !== null) {
-                            label += context.parsed.y.toFixed(2);
+                    };
+                    options.scales = {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: 'Year', color: '#78716c', font: { weight: 'bold' } },
+                            grid: { color: '#f5f5f4' },
+                            ticks: { color: '#a8a29e', callback: v => Math.round(v).toString() },
+                            min: 1840, max: 2020
+                        },
+                        y: {
+                            type: 'linear',
+                            title: { display: true, text: 'Zipf Coefficient (\u03B1)', color: '#78716c', font: { weight: 'bold' } },
+                            grid: { color: '#f5f5f4' },
+                            ticks: { color: '#a8a29e' },
+                            min: 0.5, max: 1.3
                         }
-                        return label;
-                    }
-                };
-                options.scales = {
-                    x: {
-                        type: 'linear',
-                        title: { display: true, text: 'Year', color: '#78716c', font: { weight: 'bold' } },
-                        grid: { color: '#f5f5f4' },
-                        ticks: { color: '#a8a29e', callback: v => Math.round(v).toString() },
-                        min: 1840, max: 2020
-                    },
-                    y: {
-                        type: 'linear',
-                        title: { display: true, text: 'Zipf Coefficient (\u03B1)', color: '#78716c', font: { weight: 'bold' } },
-                        grid: { color: '#f5f5f4' },
-                        ticks: { color: '#a8a29e' },
-                        min: 0.5, max: 1.3
-                    }
-                };
-            }
+                    };
+                }
 
-            zipfChart = new Chart(ctx, { type: 'line', data: { datasets: [] }, options: options });
+                zipfChart = new Chart(ctx, { type: 'line', data: { datasets: [] }, options: options });
+            }
         }
 
         // --- Content Update Logic --- //
@@ -527,10 +620,8 @@
             const stepData = steps.find(s => s.id === id);
             if (!stepData) return;
             
-            // UI Updates
             updateNavUI(id);
             
-            // Text Updates with fade effect
             const titleEl = document.getElementById('content-title');
             const bodyEl = document.getElementById('content-body');
             const badgeEl = document.getElementById('step-badge');
@@ -547,23 +638,45 @@
                 bodyEl.style.opacity = 1;
             }, 150);
 
-            // Rebuild Chart if View Type Changes
             if (currentViewType !== stepData.viewType) {
                 initChart(stepData.viewType);
             }
 
-            // Update Header & Subtitle
-            document.getElementById('chart-title').innerText = stepData.viewType === 'rank' ? 'Log-Log Population Distribution' : 'Zipf Coefficient (\u03B1) Trajectory';
+            const legendContainer = document.getElementById('dynamic-legend');
+            
+            if (stepData.viewType === 'dual_scatter') {
+                zipfChart.data.datasets = stepData.datasets1;
+                zipfChart2.data.datasets = stepData.datasets2;
+                zipfChart.update();
+                zipfChart2.update();
+
+                legendContainer.innerHTML = `
+                    <div class="flex flex-wrap items-center text-xs gap-y-2 gap-x-3">
+                        <span class="inline-block w-3 h-3 rounded-full bg-gray-400"></span>
+                        <span class="font-medium text-gray-500">Start</span>
+                        <span class="inline-block w-3 h-3 bg-orange-500 ml-2"></span>
+                        <span class="font-medium text-gray-500">End (US)</span>
+                        <span class="inline-block w-3 h-3 bg-blue-500 ml-2"></span>
+                        <span class="font-medium text-gray-500">End (CN)</span>
+                        <span class="inline-block w-3 h-0.5 bg-green-500 ml-3"></span>
+                        <span class="font-medium text-green-600">Rise</span>
+                        <span class="inline-block w-3 h-0.5 bg-red-500 ml-2"></span>
+                        <span class="font-medium text-red-600">Decline</span>
+                    </div>
+                `;
+                document.getElementById('chart-title').innerText = 'GDP Mobility Trajectories';
+                document.getElementById('chart-subtitle').innerText = '*The chart represents the individual evolution (Rank and GDP) of major cities over the last 20 years.';
+                return; // Early return for dual scatter
+            }
+
+            // Normal chart logic
+            document.getElementById('chart-title').innerText = stepData.viewType === 'rank' ? 'Population Distribution (Log-Log)' : 'Zipf Coefficient (\u03B1) Trajectory';
             document.getElementById('chart-subtitle').innerText = stepData.viewType === 'rank' 
-                ? '*Chart plots Log(MSA Rank) vs. Log(Value). Data reflects Top 50 MSAs/Agglomerations.' 
+                ? '*Chart plots Log(Rank) vs. Log(Value). Data reflects Top 50 MSAs/Agglomerations.' 
                 : '*Chart plots the historical evolution of the Zipf Coefficient (\u03B1). 1.0 represents a perfect equilibrium.';
 
-            // Generate Legend & Dataset Config
-            const legendContainer = document.getElementById('dynamic-legend');
             legendContainer.innerHTML = '';
-            
             const datasets = stepData.datasets.map(ds => {
-                // Build dynamic HTML legend
                 legendContainer.innerHTML += `
                     <div class="flex items-center">
                         <span class="inline-block w-3 h-3 rounded-full mr-1.5" style="background-color: ${ds.dashed ? 'transparent' : ds.color}; border: ${ds.dashed ? '2px dashed #78716c' : 'none'};"></span>
@@ -575,7 +688,7 @@
                     label: ds.label,
                     data: ds.data,
                     borderColor: ds.color,
-                    backgroundColor: ds.color + '22', // slight fill
+                    backgroundColor: ds.color + '22',
                     borderWidth: ds.dashed ? 2 : 3,
                     borderDash: ds.dashed ? [5, 5] : [],
                     pointBackgroundColor: ds.dashed ? 'transparent' : '#fff',
@@ -583,15 +696,14 @@
                     pointRadius: ds.dashed ? 0 : 4,
                     pointHoverRadius: ds.dashed ? 0 : 6,
                     fill: false,
-                    tension: stepData.viewType === 'time' ? 0.3 : 0.1, // Smoother lines for time series
+                    tension: stepData.viewType === 'time' ? 0.3 : 0.1,
                     yAxisID: ds.yAxisID || 'y',
-                    wealthType: ds.wealthType // Carry wealthType config over to Chart
+                    wealthType: ds.wealthType
                 };
             });
 
             zipfChart.data.datasets = datasets;
 
-            // Handle specific Rank-Size logic
             if (stepData.viewType === 'rank') {
                 const hasWealth = datasets.some(d => d.yAxisID === 'yWealth');
                 zipfChart.options.scales.yWealth.display = hasWealth;
@@ -599,7 +711,7 @@
                 if (hasWealth) {
                     const wealthDataset = datasets.find(d => d.yAxisID === 'yWealth');
                     if (wealthDataset.wealthType === 'gdp') {
-                        zipfChart.options.scales.yWealth.title.text = 'MSA GDP (Millions USD)';
+                        zipfChart.options.scales.yWealth.title.text = 'MSA GDP (Million USD)';
                         zipfChart.options.scales.yWealth.min = 50000;
                         zipfChart.options.scales.yWealth.max = 3000000;
                     } else if (wealthDataset.wealthType === 'housing') {
@@ -609,7 +721,6 @@
                     }
                 }
                 
-                // Dynamically adjust Y bounds based on the active population data to keep chart centered
                 const popDatasets = datasets.filter(d => d.yAxisID === 'y' || !d.yAxisID);
                 if (popDatasets.length > 0) {
                     const maxPop = Math.max(...popDatasets.flatMap(ds => ds.data.map(d => d.y)));
